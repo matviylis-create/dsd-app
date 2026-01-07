@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>DSD EXPERT ULTIMATE</title>
+    <style>
+        :root {
+            /* LIGHT: White + Blue */
+            --primary: #0044cc;
+            --bg: #ffffff;
+            --card: #f8f9fa;
+            --text: #1a1a1a;
+            --border: #dee2e6;
+            --success: #2d6a4f;
+            --error: #a4161a;
+        }
+
+        [data-theme="dark"] {
+            /* DARK: Dark Grey + Purple */
+            --primary: #9d4edd;
+            --bg: #1a1a1a;
+            --card: #2d2d2d;
+            --text: #eeeeee;
+            --border: #444444;
+            --success: #52b788;
+            --error: #ff4d6d;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); color: var(--text); transition: 0.3s; }
+        nav { background: var(--primary); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .nav-links button { background: rgba(255,255,255,0.15); border: 1px solid white; color: white; padding: 8px 18px; cursor: pointer; border-radius: 8px; margin-left: 10px; font-weight: 600; }
+        .theme-toggle { background: #ffd60a !important; color: #000 !important; border: none !important; }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; }
+        .topic-card { background: var(--card); padding: 25px; border-radius: 16px; border: 1px solid var(--border); border-top: 8px solid var(--primary); cursor: pointer; transition: 0.3s; }
+        .topic-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        
+        .badge { font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: bold; margin-bottom: 12px; display: inline-block; text-transform: uppercase; }
+        .easy { background: #d8f3dc; color: #1b4332; }
+        .medium { background: #fff3b0; color: #856404; }
+        .hard { background: #ffccd5; color: #a4161a; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        .test-layout { display: flex; gap: 30px; height: 80vh; }
+        .text-panel { flex: 1.2; background: var(--card); padding: 35px; border-radius: 20px; overflow-y: auto; line-height: 1.8; border: 1px solid var(--border); }
+        .quiz-panel { flex: 1; background: var(--card); padding: 35px; border-radius: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; }
+        
+        .option-label { display: block; padding: 15px; margin: 10px 0; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: 0.2s; }
+        .option-label:hover { border-color: var(--primary); }
+        .btn { background: var(--primary); color: white; border: none; padding: 16px; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: auto; }
+        
+        textarea { width: 100%; height: 350px; background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 15px; padding: 20px; font-size: 16px; box-sizing: border-box; }
+        #feedback { margin: 10px 0; font-weight: bold; text-align: center; font-size: 18px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body data-theme="light">
+
+<nav>
+    <div style="font-size: 22px; font-weight: 900;">DSD EXPERT ULTIMATE</div>
+    <div class="nav-links">
+        <button class="theme-toggle" onclick="toggleTheme()">🌓 Theme</button>
+        <button onclick="showPage('home')">Home</button>
+        <button onclick="showPage('writing-list')">Schreiben</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="home" class="page active">
+        <h1 style="text-align: center;">Wähle dein Niveau</h1>
+        <div class="grid" id="topics-grid"></div>
+    </div>
+
+    <div id="test-page" class="page">
+        <div class="test-layout">
+            <div id="test-text" class="text-panel"></div>
+            <div class="quiz-panel">
+                <div id="quiz-container"></div>
+                <div id="feedback"></div>
+                <button id="next-btn" class="btn hidden" onclick="handleNext()">Nächste Frage</button>
+                <div id="quiz-result" class="hidden" style="margin: auto; text-align: center;">
+                    <h2 id="score-text"></h2>
+                    <button class="btn" onclick="showPage('home')">Zurück zum Start</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="writing-list" class="page">
+        <h1 style="text-align: center;">Schreibtraining</h1>
+        <div class="grid" id="writing-grid"></div>
+    </div>
+
+    <div id="writing-editor" class="page">
+        <div style="background: var(--card); padding: 40px; border-radius: 20px; border: 1px solid var(--border);">
+            <h2 id="writing-title"></h2>
+            <textarea id="essay-text" oninput="updateWords()"></textarea>
+            <p style="font-size: 18px;">Wörter: <span id="word-num" style="color: var(--primary); font-weight: bold;">0</span> / 120</p>
+            <button class="btn" onclick="showPage('home')">Speichern</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // База данных: 10 вопросов на каждую тему
+    const database = {
+        // LEICHT (B1)
+        t1: { 
+            level: 'easy', title: 'Meine Familie', 
+            text: 'Hallo! Ich bin Lukas. Ich habe eine kleine Familie. Meine Eltern arbeiten viel, aber am Wochenende kochen wir zusammen. Ich habe eine Schwester, sie heißt Julia. Wir haben auch einen Hund...', 
+            q: ["Hat Lukas eine große Familie?", "Kocht die Familie am Wochenende?", "Heißt die Schwester Julia?", "Hat Lukas eine Katze?", "Arbeiten die Eltern wenig?", "Ist Lukas ein Einzelkind?", "Haben sie ein Haustier?", "Gibt es ein gemeinsames Essen?", "Ist Julia die Mutter?", "Ist Lukas ein Junge?"], 
+            a: [false, true, true, false, false, false, true, true, false, true] 
+        },
+        t2: { 
+            level: 'easy', title: 'Hobbys & Freizeit', 
+            text: 'Freizeit ist wichtig. Ich spiele gern Gitarre. Mein Freund Tim spielt Fußball. Wir treffen uns oft im Park. Sport macht Spaß и ist gesund. Abends lese ich manchmal ein Buch...', 
+            q: ["Spielt Lukas Gitarre?", "Spielt Tim Tennis?", "Treffen sie sich im Kino?", "Ist Sport ungesund?", "Liest Lukas abends?", "Hat Tim ein Hobby?", "Macht Sport Spaß?", "Treffen sie sich im Park?", "Spielt Lukas Fußball?", "Hat Lukas keine Freizeit?"], 
+            a: [true, false, false, false, true, true, true, true, false, false] 
+        },
+        t3: { level: 'easy', title: 'Meine Schule', text: 'Meine Schule ist nicht weit von hier. Ich gehe zu Fuß. Die Lehrer sind nett. Mein Lieblingsfach ist Deutsch. Wir haben eine große Bibliothek...', q: ["Ist die Schule weit weg?", "Geht er zu Fuß?", "Mag er Deutsch?", "Gibt es eine Bibliothek?", "Sind die Lehrer böse?", "Ist die Schule modern?", "Liest er in der Schule?", "Ist Deutsch sein Lieblingsfach?", "Fährt er mit dem Bus?", "Hat die Schule Bücher?"], a: [false, true, true, true, false, true, true, true, false, true] },
+        t4: { level: 'easy', title: 'Gesundes Essen', text: 'Obst ist gut. Ich esse jeden Tag einen Apfel. Pizza schmeckt gut, aber sie hat viel Fett. Wasser trinken ist besser als Cola...', q: ["Ist Obst gesund?", "Isst er jeden Tag Pizza?", "Ist Wasser gut?", "Hat Pizza viel Fett?", "Ist Cola besser als Wasser?", "Mag er Äpfel?", "Ist Gemüse schlecht?", "Trinkt er Saft?", "Isst er gesund?", "Hat Obst Vitamine?"], a: [true, false, true, true, false, true, false, false, true, true] },
+        t5: { level: 'easy', title: 'Haustiere', text: 'Hunde sind toll. Sie brauchen viel Platz. Eine Katze ist oft allein zu Hause. Vögel können fliegen. Haustiere machen Arbeit...', q: ["Brauchen Hunde Platz?", "Ist eine Katze nie allein?", "Können Vögel fliegen?", "Machen Tiere Arbeit?", "Sind Hunde toll?", "Ist ein Hund ein Tier?", "Brauchen Tiere Liebe?", "Haben sie viele Tiere?", "Ist ein Fisch ein Haustier?", "Muss man mit Hunden laufen?"], a: [true, false, true, true, true, true, true, false, true, true] },
+        
+        // MEDIUM (B2)
+        t6: { 
+            level: 'medium', title: 'Umweltpolitik', 
+            text: 'In der heutigen Gesellschaft spielt der Umweltschutz eine zentrale Rolle. Viele Bürger fordern strengere Gesetze gegen Plastikmüll. Die Regierung plant, die CO2-Steuer zu erhöhen, um den Klimawandel zu bremsen. Erneuerbare Energien wie Windkraft werden immer wichtiger...', 
+            q: ["Ist Umweltschutz egal?", "Fordern Bürger Gesetze?", "Wird die CO2-Steuer gesenkt?", "Ist Windkraft wichtig?", "Ist Plastik ein Problem?", "Will die Regierung nichts tun?", "Gibt es Klimawandel?", "Ist Solarenergie schlecht?", "Ist Umweltschutz ein Thema?", "Sind Gesetze geplant?"], 
+            a: [false, true, false, true, true, false, true, false, true, true] 
+        },
+        t7: { level: 'medium', title: 'Tourismus', text: 'Reisen bildet, aber Massentourismus schadet der Natur. Viele Städte wie Venedig leiden unter zu vielen Besuchern. Ökotourismus ist eine neue Alternative, bei der man die Umwelt respektiert...', q: ["Schadet Tourismus der Natur?", "Ist Venedig leer?", "Ist Ökotourismus neu?", "Bildet Reisen?", "Gibt es zu viele Besucher?", "Ist Tourismus immer gut?", "Respektiert Ökotourismus die Natur?", "Gibt es Alternativen?", "Leiden Städte?", "Ist Reisen verboten?"], a: [true, false, true, true, true, false, true, true, true, false] },
+        t8: { level: 'medium', title: 'Digitales Lernen', text: 'Tablets im Unterricht können die Motivation steigern. Dennoch warnen Pädagogen vor Ablenkungen. Eine Mischung aus digitalen и analogen Medien scheint am effektivsten zu sein...', q: ["Steigern Tablets Motivation?", "Gibt es keine Ablenkung?", "Sind nur Bücher gut?", "Warnen Pädagogen?", "Ist eine Mischung effektiv?", "Nutzen Schulen Technik?", "Ist das Internet schlecht?", "Sind analoge Medien tot?", "Lernen Kinder digital?", "Ist Technik teuer?"], a: [true, false, false, true, true, true, false, false, true, true] },
+        
+        // HARD (C1)
+        t9: { 
+            level: 'hard', title: 'KI-Ethik', 
+            text: 'Die rasante Entwicklung der Künstlichen Intelligenz wirft essenzielle ethische Fragen auf. Wer trägt die Verantwortung, wenn ein Algorithmus eine Fehlentscheidung trifft? Kritiker mahnen, dass die menschliche Autonomie durch automatisierte Systeme untergraben werden könnte. Dennoch bietet KI enorme Potenziale in der Medizin...', 
+            q: ["Gibt es ethische Fragen?", "Ist die Entwicklung langsam?", "Tragen Algorithmen Verantwortung?", "Ist menschliche Autonomie sicher?", "Hat KI Potenzial in der Medizin?", "Sind Kritiker besorgt?", "Wird die Ethik ignoriert?", "Gibt es Fehlentscheidungen?", "Ist KI ein Werkzeug?", "Wird Autonomie untergraben?"], 
+            a: [true, false, false, false, true, true, false, true, true, true] 
+        },
+        t10: { level: 'hard', title: 'Globalisierungskritik', text: 'Die Globalisierung hat zu einer beispiellosen wirtschaftlichen Verflechtung geführt. Während Industrienationen profitieren, vertiefen sich in Entwicklungsländern oft die sozialen Disparitäten. Eine gerechte Welthandelsordnung bleibt ein utopisches Ziel der Politik...', q: ["Gibt es Verflechtung?", "Profitieren alle gleich?", "Gibt es Disparitäten?", "Ist der Welthandel gerecht?", "Ist Globalisierung neu?", "Leiden Entwicklungsländer?", "Ist Politik am Ziel?", "Gibt es soziale Probleme?", "Ist die Welt vernetzt?", "Ist Gerechtigkeit erreicht?"], a: [true, false, true, false, false, true, false, true, true, false] }
+    };
+
+    function toggleTheme() {
+        const b = document.body;
+        b.setAttribute('data-theme', b.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function init() {
+        const grid = document.getElementById('topics-grid');
+        for (let key in database) {
+            const t = database[key];
+            grid.innerHTML += `
+                <div class="topic-card" onclick="startTest('${key}')">
+                    <span class="badge ${t.level}">${t.level === 'easy' ? 'Leicht' : t.level === 'medium' ? 'Mittel' : 'Schwer'}</span>
+                    <h3>${t.title}</h3>
+                    <p>10 Fragen Modul</p>
+                </div>`;
+        }
+        const wGrid = document.getElementById('writing-grid');
+        ["Handyverbot", "Klimawandel", "Schuluniform", "Zukunft der KI"].forEach(t => {
+            wGrid.innerHTML += `<div class="topic-card" onclick="startWriting('${t}')"><h3>${t}</h3><p>Textaufgabe</p></div>`;
+        });
+    }
+
+    let score = 0, step = 0, current = '';
+
+    function startTest(key) {
+        current = key; step = 0; score = 0;
+        document.getElementById('test-text').innerHTML = `<h2>${database[key].title}</h2><p>${database[key].text}</p>`;
+        document.getElementById('quiz-result').classList.add('hidden');
+        document.getElementById('quiz-container').classList.remove('hidden');
+        loadQ();
+        showPage('test-page');
+    }
+
+    function loadQ() {
+        document.getElementById('feedback').innerText = "";
+        document.getElementById('next-btn').classList.add('hidden');
+        const questionText = database[current].q[step];
+        document.getElementById('quiz-container').innerHTML = `
+            <p style="opacity:0.6">Frage ${step+1}/10</p>
+            <h3>${questionText}</h3>
+            <label class="option-label"><input type="radio" name="x" onclick="check(true)"> Richtig / Ja</label>
+            <label class="option-label"><input type="radio" name="x" onclick="check(false)"> Falsch / Nein</label>`;
+    }
+
+    function check(user) {
+        const correct = database[current].a[step];
+        const f = document.getElementById('feedback');
+        if(user === correct) { score++; f.innerText = "Korrekt! ✅"; f.style.color = "var(--success)"; }
+        else { f.innerText = "Falsch! ❌"; f.style.color = "var(--error)"; }
+        document.getElementById('next-btn').classList.remove('hidden');
+        document.querySelectorAll('input').forEach(i => i.disabled = true);
+    }
+
+    function handleNext() {
+        step++;
+        if(step < 10) loadQ();
+        else {
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('score-text').innerText = `Punkte: ${score} / 10`;
+        }
+    }
+
+    function startWriting(t) {
+        document.getElementById('writing-title').innerText = t;
+        document.getElementById('essay-text').value = "";
+        showPage('writing-editor');
+    }
+
+    function updateWords() {
+        const v = document.getElementById('essay-text').value.trim();
+        document.getElementById('word-num').innerText = v ? v.split(/\s+/).length : 0;
+    }
+
+    init();
+</script>
+</body>
+</html>
